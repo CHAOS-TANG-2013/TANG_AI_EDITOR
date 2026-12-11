@@ -99,12 +99,11 @@
       <PreprocessorDefinitions>_WINDOWS;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <BrowseInformation>true</BrowseInformation>
-      <AdditionalIncludeDirectories>..\..\1.notepad++\notepad-plus-plus-master\scintilla\include;..\..\1.notepad++\notepad-plus-plus-master\scintilla\win32;..\..\1.notepad++\notepad-plus-plus-master\scintilla\src;.\Application;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.\Application;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <AdditionalLibraryDirectories>..\x64\Debug</AdditionalLibraryDirectories>
-      <AdditionalDependencies>..\x64\Debug\libScintilla.lib</AdditionalDependencies>
     </Link>
     <Midl>
       <MkTypLibCompatible>false</MkTypLibCompatible>
@@ -187,7 +186,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalLibraryDirectories>..\x64\Release</AdditionalLibraryDirectories>
-      <AdditionalDependencies>..\x64\release\libScintilla.lib</AdditionalDependencies>
     </Link>
     <Midl>
       <MkTypLibCompatible>false</MkTypLibCompatible>
@@ -203,7 +201,6 @@
   <ItemGroup>
     <ClInclude Include="Application\pch.h" />
     <ClInclude Include="Common\TitleBar\TitleBar.h" />
-    <ClInclude Include="View\ScintillaEditor.h" />
     <ClInclude Include="View\ChildPrevDlg.h" />
     <ClInclude Include="Common\File\File.h" />
     <ClInclude Include="Common\Thread\Thread.h" />
@@ -226,7 +223,6 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="Common\TitleBar\TitleBar.cpp" />
-    <ClCompile Include="View\ScintillaEditor.cpp" />
     <ClCompile Include="View\ChildPrevDlg.cpp" />
     <ClCompile Include="Common\File\File.cpp" />
     <ClCompile Include="Common\Thread\Thread.cpp" />

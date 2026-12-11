@@ -1,0 +1,32 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.db
+*.opendb
+*.ipch
+*.aps
+*.ncb
+*.sdf
+
+# Build output
+Debug/
+Release/
+x64/
+x86/
+Win32/
+ipch/
+*.obj
+*.pch
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.tlog
+*.log
+*.lastbuildstate
+*.idb
+
+# System
+Thumbs.db
+desktop.ini

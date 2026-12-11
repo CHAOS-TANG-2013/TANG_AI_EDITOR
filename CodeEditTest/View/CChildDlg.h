@@ -4,7 +4,6 @@
 #include "..\Controller\CCodeEditTestController.h"
 #include "..\Common\Timer\CTimer.h"
 #include "ChildPrevDlg.h"
-#include "ScintillaEditor.h"
 
 namespace nsCodeEditTest
 {
@@ -47,7 +46,7 @@ namespace nsCodeEditTest
 		afx_msg void OnRadioPreviewModeClick();
 
 		// 编辑器内容改变事件
-		afx_msg void OnEditSouceChanged(NMHDR* pNMHDR, LRESULT* pLResult);
+		afx_msg void OnEditSouceChanged();
 
 		// 大小改变事件
 		afx_msg void OnSize(UINT nType, int cx, int cy);
@@ -103,12 +102,15 @@ namespace nsCodeEditTest
 
 		// 插入树子项
 		ReturnCode InsertTreeItem(HTREEITEM hTreeItemParent, CString& strFileName, CString& strFilePath);
-		
+
 		// 设置标题
 		ReturnCode SetTitle(LPCTSTR lpTitle);
 
 		// 更新控件
 		ReturnCode UpdateCtrl(CWnd* pctlWnd);
+
+		// Set the editor text without triggering the change handler
+		void SetEditorText(const CString& strText);
 
 	private:
 		// 定时器事件
@@ -117,7 +119,7 @@ namespace nsCodeEditTest
 	private:
 		CCodeEditTestController		m_CodeEditControl;
 		CChlidPrevDlg				m_ChildPrevDlg;
-		CScintillaEditor			m_EdSource2;
+		CFont						m_FontEditor;
 		CTimer						m_timer;
 		CEdit						m_EdSource;
 		CEdit						m_EdLog;
@@ -132,5 +134,8 @@ namespace nsCodeEditTest
 		CButton						m_BtnComplete;
 		CTreeCtrl					m_TcFiles;
 		BOOL						m_bIsTiming;
+
+
+		BOOL						m_bSuppressEditorChange;
 	};
 }

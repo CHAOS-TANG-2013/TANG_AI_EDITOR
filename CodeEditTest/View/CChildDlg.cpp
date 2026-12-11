@@ -1,19 +1,18 @@
 #include "pch.h"
 #include "CChildDlg.h"
-#include "..\..\..\1.notepad++\notepad-plus-plus-master\scintilla\include\Scintilla.h"
 
 namespace nsCodeEditTest
 {
 	CChildDlg::CChildDlg(CWnd* pParent)
-		: CDialog(CChildDlg::IDD, pParent),
-		m_EdSource2(::AfxGetInstanceHandle(), nullptr, IDC_EDIT_SOURCE)
+		: CDialog(CChildDlg::IDD, pParent)
 	{
 		m_bIsTiming = FALSE;
+		m_bSuppressEditorChange = FALSE;
 	}
 
 	CChildDlg::~CChildDlg()
 	{
-		
+
 	}
 
 	void CChildDlg::DoDataExchange(CDataExchange* pDX)
@@ -56,7 +55,7 @@ namespace nsCodeEditTest
 		ON_BN_CLICKED(IDC_RADIO_PREVIEW, &CChildDlg::OnRadioPreviewModeClick)
 		ON_BN_CLICKED(IDC_BUTTON_PREVIEW, &CChildDlg::OnBnClickedButtonPreview)
 		//ON_EN_CHANGE(IDC_EDIT_SOURCE, &CChildDlg::OnEditSouceChanged)
-		ON_NOTIFY(SCN_MODIFIED, IDC_EDIT_SOURCE, &CChildDlg::OnEditSouceChanged)
+		ON_EN_CHANGE(IDC_EDIT_SOURCE, &CChildDlg::OnEditSouceChanged)
 		ON_BN_CLICKED(IDC_BUTTON_COMPLETE, &CChildDlg::OnBnClickedButtonComplete)
 		ON_BN_CLICKED(IDC_BUTTON_ADD, &CChildDlg::OnBnClickedButtonAdd)
 		ON_MESSAGE(WM_UPDATETIME, &CChildDlg::OnUpdateTime)
@@ -75,13 +74,21 @@ namespace nsCodeEditTest
 		CDialog::OnInitDialog();
 
 		// 创建代码编辑框
-		m_EdSource2.Create(this->GetSafeHwnd());
-		RECT rect = { 0 };
-		rect.left = 255;
-		rect.top = 10;
-		rect.right = 860;
-		rect.bottom = 780;
-		m_EdSource2.ResizeTo(rect);
+		// Standard Win32 EDIT control is used as the source editor
+		LOGFONT lf = { 0 };
+		lf.lfHeight = -14;
+		lf.lfWeight = FW_NORMAL;
+		lf.lfCharSet = DEFAULT_CHARSET;
+		lstrcpyn(lf.lfFaceName, _T("Consolas"), LF_FACESIZE);
+		m_FontEditor.CreateFontIndirect(&lf);
+		m_EdSource.SetFont(&m_FontEditor);
+
+		// Four-character tab stops, no practical text limit
+		m_EdSource.SetTabStops(16);
+		m_EdSource.SetLimitText(0x7FFFFFFE);
+
+		// Initial position and size
+		m_EdSource.MoveWindow(255, 10, 605, 770);
 
 		// 默认选择编辑模式
 		CheckRadioButton(IDC_RADIO_EDIT, IDC_RADIO_PREVIEW, IDC_RADIO_EDIT);
@@ -92,7 +99,6 @@ namespace nsCodeEditTest
 		// 初始化组合框
 		InitFuncComboBox(); 
 
-		m_EdSource.ShowWindow(FALSE);
 
 		if (IsDlgButtonChecked(IDC_RADIO_EDIT))
 		{
@@ -144,7 +150,7 @@ namespace nsCodeEditTest
 	{
 		// 清空两个编辑框
 		CString strEmpty = _T("");
-		m_EdSource2.SetWindowText(strEmpty);
+		SetEditorText(strEmpty);
 		m_EdLog.SetWindowTextW(_T(""));
 
 		// 重置计时器 
@@ -164,23 +170,24 @@ namespace nsCodeEditTest
 		UpdateTimeUI();
 	} 
 
-	void CChildDlg::OnEditSouceChanged(NMHDR* pNMHDR, LRESULT* pLResult)
+	void CChildDlg::OnEditSouceChanged()
 	{
-		SCNotification* pNotif = reinterpret_cast<SCNotification*>(pNMHDR);
-
-		// 如果是在输入的情况下触发SCN_MODIFIED，才执行正常流程
-		if (pNotif->length <= 1 && (pNotif->position <= 0))
+		// Ignore programmatic updates and start timing only once
+		if (m_bSuppressEditorChange || m_bIsTiming)
 		{
-			// 开始计时
-			if (m_bIsTiming)
-			{
-				return;
-			}
-
-			m_bIsTiming = TRUE;
-			m_timer.Init(1, 1000, 0, CChildDlg::ExecuteProc, this);
-			m_timer.Start();
+			return;
 		}
+
+		m_bIsTiming = TRUE;
+		m_timer.Init(1, 1000, 0, CChildDlg::ExecuteProc, this);
+		m_timer.Start();
+	}
+
+	void CChildDlg::SetEditorText(const CString& strText)
+	{
+		m_bSuppressEditorChange = TRUE;
+		m_EdSource.SetWindowText(strText);
+		m_bSuppressEditorChange = FALSE;
 	}
 
 	void CChildDlg::OnBnClickedButtonAdd()
@@ -260,14 +267,14 @@ namespace nsCodeEditTest
 
 		// 调整编辑框
 		int nLineX = 0;
-		if (IsWindow(m_EdSource2.GetSafeHwnd()))
+		if (IsWindow(m_EdSource.GetSafeHwnd()))
 		{
 			CRect edRect;
-			m_EdSource2.GetWindowRect(&edRect);
-			ScreenToClient(&edRect); // 这个方法要调用控件父窗口的，不能写成m_EdSource.ScreenToClient();不然坐标不对
+			m_EdSource.GetWindowRect(&edRect);
+			ScreenToClient(&edRect);
 			nLineX = edRect.right + 20;
 			edRect.bottom = rect.bottom - 20;
-			m_EdSource2.ResizeTo(edRect);
+			m_EdSource.MoveWindow(edRect.left, edRect.top, edRect.Width(), edRect.Height());
 		}
 
 		// 调整完成按钮
@@ -432,7 +439,7 @@ namespace nsCodeEditTest
 	{
 		// 获取源码信息
 		CString strSource;
-		m_EdSource2.GetWindowText(strSource);
+		m_EdSource.GetWindowText(strSource);
 
 		// 获取日志信息
 		CString strLog;
@@ -484,7 +491,7 @@ namespace nsCodeEditTest
 
 		// 更新显示source
 		CString strSource = m_CodeEditControl.GetSource();
-		m_EdSource2.SetWindowText(strSource);
+		SetEditorText(strSource);
 
 		// 更新显示log
 		CString strLog = m_CodeEditControl.GetLog();
