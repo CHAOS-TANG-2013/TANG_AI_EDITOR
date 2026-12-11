@@ -1,0 +1,75 @@
+TANG0.CodeEditTest.exe										--->D:\1.study\0.c++\TANG\TANG\TANG\TANG\0.FiveminProj\2.CodeEditTest
+
+
+=======================================================================TANG0.CodeEditTest.exe
+---------------------------------------1.模块入口
+
+
+---------------------------------------2.代码结构
+CCodeEditTestApp--->CWinApp																--->D:\1.study\0.c++\TANG\TANG\TANG\TANG\0.FiveminProj\2.CodeEditTest\CodeEditTest.h		
+	---
+	CMainFrame*--->CFrameWnd
+
+	
+CMainFrame--->CFrameWnd																	--->D:\1.study\0.c++\TANG\TANG\TANG\TANG\0.FiveminProj\2.CodeEditTest\View\MainFrm.h
+	CToolBar																			--->C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Tools\MSVC\14.38.33130\atlmfc\include\afxext.h
+	CChildDlg--->CDialog																--->C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\View\CChildDlg.cpp(C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\View\CChildDlg.h)	
+		CCodeEditTestController															--->C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Controller\CCodeEditTestController.cpp(C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Controller\CCodeEditTestController.h)
+			CCodeEditTestModel
+			DIRFILEINFO
+		CChlidPrevDlg
+		CScintillaEditor																--->Scintilla编辑框			--->D:\1.study\0.c++\TANG\TANG\TANG\TANG\0.FiveminProj\2.CodeEditTest\View\ScintillaEditor.h
+			SCINTILLA_FUNC(m_pScintillaFunc)
+			SCINTILLA_PTR(m_pScintillaPtr)
+			HWND(m_hParentwnd)
+			HWND(m_hSelf)
+		CTimer
+		CEdit
+		CStatic
+		CComboBox
+		CButton
+		CTreeCtrl
+	
+	CTitleBar																			--->C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Common\TitleBar\TitleBar.cpp(C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Common\TitleBar\TitleBar.h)
+
+
+---------------------------------------3.代码流程
+3.1.创建主窗口
+AfxWinMain()
+	CCodeEditTestApp::InitInstance(new CMainFrame)													--->C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\CodeEditTest.cpp
+		CFrameWnd::LoadFrame()
+			CFrameWnd::Create()
+				CWnd::CreateEx()
+					::CreateWindowEx(CMainFrame::WindowProc())
+					
+
+3.2.窗口过程
+CMainFrame::WindowProc()																			--->C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\View\MainFrm.cpp
+	case WM_CREATE:
+		CMainFrame::OnCreate()
+			CChildDlg::Create(IDD_DIALOG_CHILD)
+	
+	
+	
+---------------------------------------4.备忘
+
+---------------------------------------5.相关文件(共12个)
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\CodeEditTest.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Common\File\File.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Common\Thread\Thread.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Common\Timer\CTimer.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Common\TitleBar\TitleBar.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Controller\CCodeEditTestController.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\Model\CCodeEditTestModel.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\View\CChildDlg.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\View\ChildPrevDlg.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\View\ChildView.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\View\MainFrm.cpp
+C:\0.tang\TANG\TANG\0.FiveminProj\1.CodeEditTest\View\ScintillaEditor.cpp
+
+
+
+
+				
+
+	
