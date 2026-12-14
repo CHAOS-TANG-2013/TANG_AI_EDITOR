@@ -1,8 +1,8 @@
 #pragma once
-#include "..\resource.h"
-#include "..\Model\CCodeEditTestModel.h"
-#include "..\Controller\CCodeEditTestController.h"
-#include "..\Common\Timer\CTimer.h"
+#include "..\..\resource.h"
+#include "..\..\Model\CCodeEditTestModel.h"
+#include "..\..\Controller\CCodeEditTestController.h"
+#include "..\..\Common\Timer\CTimer.h"
 #include "ChildPrevDlg.h"
 
 namespace nsCodeEditTest

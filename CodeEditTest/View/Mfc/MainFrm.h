@@ -5,7 +5,7 @@
 #pragma once
 #include "ChildView.h"
 #include "CChildDlg.h"
-#include "..\Common\TitleBar\TitleBar.h"
+#include "..\..\Common\TitleBar\TitleBar.h"
 
 namespace nsCodeEditTest
 {

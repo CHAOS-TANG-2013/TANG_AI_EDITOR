@@ -5,6 +5,7 @@
 #endif
 
 #include "resource.h"       // 主符号
+#include ".\View\Shell\IAppShell.h"
 
 class CAboutDlg;
 class CCodeEditTestApp : public CWinApp
@@ -21,6 +22,10 @@ public:
 	DECLARE_MESSAGE_MAP()
 	
 	afx_msg void OnAppAbout();
+
+public:
+	// UI 外壳，当前为 MFC 实现，后续可切换
+	nsCodeEditTest::IAppShell*	m_pAppShell = nullptr;
 };
 
 class CAboutDlg : public CDialogEx

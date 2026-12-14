@@ -201,17 +201,17 @@
   <ItemGroup>
     <ClInclude Include="Application\pch.h" />
     <ClInclude Include="Common\TitleBar\TitleBar.h" />
-    <ClInclude Include="View\ChildPrevDlg.h" />
+    <ClInclude Include="View\Mfc\ChildPrevDlg.h" />
     <ClInclude Include="Common\File\File.h" />
     <ClInclude Include="Common\Thread\Thread.h" />
     <ClInclude Include="Controller\CCodeEditTestController.h" />
     <ClInclude Include="Common\Timer\CTimer.h" />
     <ClInclude Include="Model\CCodeEditTestModel.h" />
-    <ClInclude Include="View\CChildDlg.h" />
-    <ClInclude Include="View\ChildView.h" />
+    <ClInclude Include="View\Mfc\CChildDlg.h" />
+    <ClInclude Include="View\Mfc\ChildView.h" />
     <ClInclude Include="CodeEditTest.h" />
     <ClInclude Include="Application\framework.h" />
-    <ClInclude Include="View\MainFrm.h" />
+    <ClInclude Include="View\Mfc\MainFrm.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>
@@ -223,16 +223,16 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="Common\TitleBar\TitleBar.cpp" />
-    <ClCompile Include="View\ChildPrevDlg.cpp" />
+    <ClCompile Include="View\Mfc\ChildPrevDlg.cpp" />
     <ClCompile Include="Common\File\File.cpp" />
     <ClCompile Include="Common\Thread\Thread.cpp" />
     <ClCompile Include="Controller\CCodeEditTestController.cpp" />
     <ClCompile Include="Common\Timer\CTimer.cpp" />
     <ClCompile Include="Model\CCodeEditTestModel.cpp" />
-    <ClCompile Include="View\CChildDlg.cpp" />
-    <ClCompile Include="View\ChildView.cpp" />
+    <ClCompile Include="View\Mfc\CChildDlg.cpp" />
+    <ClCompile Include="View\Mfc\ChildView.cpp" />
     <ClCompile Include="CodeEditTest.cpp" />
-    <ClCompile Include="View\MainFrm.cpp" />
+    <ClCompile Include="View\Mfc\MainFrm.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CodeEditTest.rc" />
@@ -255,4 +255,9 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <ItemGroup>
+    <ClInclude Include="View\Shell\IAppShell.h" />
+    <ClInclude Include="View\Mfc\MfcAppShell.h" />
+    <ClCompile Include="View\Mfc\MfcAppShell.cpp" />
+  </ItemGroup>
 </Project>

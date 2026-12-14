@@ -3,8 +3,8 @@
 //
 
 #include "pch.h"
-#include "..\Application\framework.h"
-#include "..\CodeEditTest.h"
+#include "..\..\Application\framework.h"
+#include "..\..\CodeEditTest.h"
 #include "ChildView.h"
 
 #ifdef _DEBUG

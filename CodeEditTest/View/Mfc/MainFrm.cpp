@@ -4,8 +4,8 @@
 //
 
 #include "pch.h"
-#include "..\Application\framework.h"
-#include "..\CodeEditTest.h"
+#include "..\..\Application\framework.h"
+#include "..\..\CodeEditTest.h"
 
 #include "MainFrm.h"
 

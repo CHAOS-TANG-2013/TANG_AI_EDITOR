@@ -24,16 +24,16 @@
     <ClInclude Include="targetver.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="View\MainFrm.h">
+    <ClInclude Include="View\Mfc\MainFrm.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="View\ChildView.h">
+    <ClInclude Include="View\Mfc\ChildView.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="Resource.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="View\CChildDlg.h">
+    <ClInclude Include="View\Mfc\CChildDlg.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="Model\CCodeEditTestModel.h">
@@ -51,7 +51,7 @@
     <ClInclude Include="Common\File\File.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="View\ChildPrevDlg.h">
+    <ClInclude Include="View\Mfc\ChildPrevDlg.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="Common\TitleBar\TitleBar.h">
@@ -65,13 +65,13 @@
     <ClCompile Include="CodeEditTest.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="View\MainFrm.cpp">
+    <ClCompile Include="View\Mfc\MainFrm.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="View\ChildView.cpp">
+    <ClCompile Include="View\Mfc\ChildView.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="View\CChildDlg.cpp">
+    <ClCompile Include="View\Mfc\CChildDlg.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="Model\CCodeEditTestModel.cpp">
@@ -89,7 +89,7 @@
     <ClCompile Include="Common\File\File.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="View\ChildPrevDlg.cpp">
+    <ClCompile Include="View\Mfc\ChildPrevDlg.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="Common\TitleBar\TitleBar.cpp">
@@ -140,5 +140,16 @@
     <Image Include="res\window-restore-button-hover.bmp">
       <Filter>资源文件</Filter>
     </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="View\Shell\IAppShell.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="View\Mfc\MfcAppShell.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClCompile Include="View\Mfc\MfcAppShell.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

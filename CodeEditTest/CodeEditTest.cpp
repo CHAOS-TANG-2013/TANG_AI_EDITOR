@@ -3,7 +3,7 @@
 #include "afxwinappex.h"
 #include "afxdialogex.h"
 #include "CodeEditTest.h"
-#include ".\View\MainFrm.h"
+#include ".\View\Shell\IAppShell.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -33,21 +33,31 @@ BOOL CCodeEditTestApp::InitInstance()
 	CWinApp::InitInstance();
 	EnableTaskbarInteraction(FALSE);
 	SetRegistryKey(_T("应用程序向导生成的本地应用程序"));
-	CFrameWnd* pFrame = new CMainFrame;
-	if (!pFrame)
+	AppShellOptions options;
+	options.hInstance = AfxGetInstanceHandle();
+	options.pszTitle = APP_TITLE;
+
+	// 通过工厂创建外壳，后续可切换为 DirectX 实现
+	m_pAppShell = CreateAppShell(AppShellKind::Mfc);
+	if (!m_pAppShell || !m_pAppShell->Create(options))
 	{
 		return FALSE;
 	}
-	m_pMainWnd = pFrame;
-	pFrame->LoadFrame(IDR_MAINFRAME, WS_OVERLAPPEDWINDOW | FWS_ADDTOTITLE, nullptr, nullptr);
-	pFrame->ShowWindow(SW_SHOW);
-	pFrame->UpdateWindow();
+
+	m_pAppShell->Show(SW_SHOW);
 	return TRUE;
 }
 
 int CCodeEditTestApp::ExitInstance()
 {
 	//TODO: 处理可能已添加的附加资源
+	if (m_pAppShell)
+	{
+		m_pAppShell->Destroy();
+		delete m_pAppShell;
+		m_pAppShell = nullptr;
+	}
+
 	return CWinApp::ExitInstance();
 }
 

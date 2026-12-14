@@ -1,7 +1,7 @@
 #pragma once
 #include <afxwin.h>
-#include "..\resource.h"
-#include "..\Controller\CCodeEditTestController.h"
+#include "..\..\resource.h"
+#include "..\..\Controller\CCodeEditTestController.h"
 
 namespace nsCodeEditTest
 {
