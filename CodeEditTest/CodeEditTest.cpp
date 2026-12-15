@@ -39,6 +39,7 @@ BOOL CCodeEditTestApp::InitInstance()
 
 	// 通过工厂创建外壳，后续可切换为 DirectX 实现
 	m_pAppShell = CreateAppShell(AppShellKind::DirectX);
+	//m_pAppShell = CreateAppShell(AppShellKind::Mfc);
 	if (!m_pAppShell || !m_pAppShell->Create(options))
 	{
 		return FALSE;
@@ -59,6 +60,45 @@ int CCodeEditTestApp::ExitInstance()
 	}
 
 	return CWinApp::ExitInstance();
+}
+int CCodeEditTestApp::Run()
+{
+	if (!m_pAppShell || !m_pAppShell->UsesFrameLoop())
+	{
+		return CWinApp::Run();
+	}
+
+	MSG msg = {};
+	bool bQuit = false;
+	while (!bQuit)
+	{
+		while (::PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+		{
+			if (msg.message == WM_QUIT)
+			{
+				bQuit = true;
+				break;
+			}
+			if (!PreTranslateMessage(&msg))
+			{
+				::TranslateMessage(&msg);
+				::DispatchMessage(&msg);
+			}
+		}
+
+		if (bQuit)
+		{
+			break;
+		}
+
+		if (!m_pAppShell->RenderFrame())
+		{
+			// 窗口最小化或不可见时阻塞等待消息，避免空转
+			::WaitMessage();
+		}
+	}
+
+	return static_cast<int>(msg.wParam);
 }
 
 void CCodeEditTestApp::OnAppAbout()

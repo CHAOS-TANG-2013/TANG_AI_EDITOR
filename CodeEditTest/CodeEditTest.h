@@ -18,6 +18,8 @@ public:
 	
 	virtual int ExitInstance();
 
+	virtual int Run();
+
 public:
 	DECLARE_MESSAGE_MAP()
 	

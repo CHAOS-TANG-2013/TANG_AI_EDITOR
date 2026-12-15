@@ -2,7 +2,7 @@
 *************************************************************************
 模块:  CodeEditTest
 文件:  DxAppShell.h
-功能:  IAppShell 的 Direct3D 11 实现，创建无边框主窗口并承载现有编辑界面
+功能:  IAppShell 的 Direct3D 11 实现，使用 Win32 创建无边框主窗口
 作者:  tangweichao, 2026.12.15
 ************************************************************************/
 
@@ -17,15 +17,15 @@ namespace nsCodeEditTest
 	/*@class
 	*******************************************************************
 	类名:  CDxMainWindow
-	功能:  Direct3D 11 主窗口，负责窗口消息、标题栏交互与子界面布局
-	备注:  标题栏和窗口边框由 D3D11 绘制，内容区继续承载 CChildDlg
+	功能:  Direct3D 11 主窗口，使用纯 Win32 创建并处理窗口消息
+	备注:  标题栏和窗口边框由 D3D11 渲染；内容区仍承载 MFC 子对话框
 	作者:  tangweichao, 2026.12.15
 	******************************************************************/
-	class CDxMainWindow : public CWnd
+	class CDxMainWindow
 	{
 	public:
 		CDxMainWindow();
-		virtual ~CDxMainWindow();
+		~CDxMainWindow();
 
 	public:
 		// 创建无边框主窗口
@@ -34,28 +34,30 @@ namespace nsCodeEditTest
 		// 设置窗口标题
 		void SetShellTitle(const wchar_t* pszTitle);
 
-	protected:
-		DECLARE_MESSAGE_MAP()
+		// 获取主窗口句柄
+		HWND GetHwnd() const { return m_hwnd; }
 
-		afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
-		afx_msg void OnDestroy();
-		afx_msg void OnSize(UINT nType, int cx, int cy);
-		afx_msg void OnPaint();
-		afx_msg void OnTimer(UINT_PTR nIDEvent);
-		afx_msg void OnMouseMove(UINT nFlags, CPoint point);
-		afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-		afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
-		afx_msg void OnMouseLeave();
-		afx_msg LRESULT OnSetTitle(WPARAM wParam, LPARAM lParam);
-
-		virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+		// 渲染一帧，返回是否实际执行了渲染
+		bool RenderFrame();
 
 	private:
+		// 静态窗口过程，转发到对象成员函数
+		static LRESULT CALLBACK StaticWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+		// 成员窗口过程
+		LRESULT HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+		// 初始化渲染器并创建内容子对话框
+		bool InitializeWindow();
+
+		// 销毁窗口相关资源
+		void OnDestroy();
+
 		// 布局内容区子对话框
 		void LayoutContent();
 
 		// 命中标题栏按钮，返回 0=无 1=最小化 2=最大化 3=关闭
-		int HitButton(const CPoint& pt) const;
+		int HitButton(int x, int y) const;
 
 		// 把命中编号转换为按钮枚举
 		static DxTitleButton ToButton(int hit);
@@ -69,9 +71,27 @@ namespace nsCodeEditTest
 		// 处理窗口最小/最大尺寸约束
 		void OnGetMinMaxInfo(MINMAXINFO* pmmi);
 
+		// 鼠标移动
+		void OnMouseMove(int x, int y);
+
+		// 鼠标左键按下
+		void OnLButtonDown(int x, int y);
+
+		// 鼠标左键抬起
+		void OnLButtonUp(int x, int y);
+
+		// 鼠标离开窗口
+		void OnMouseLeave();
+
+		// 处理自定义标题消息
+		LRESULT OnSetTitle(LPARAM lParam);
+
 	private:
+		HWND			m_hwnd = nullptr;
+		HINSTANCE		m_hInstance = nullptr;
 		CDxRenderer		m_renderer;
 		CChildDlg		m_dlgChild;
+		CWnd			m_hostWrapper;
 		CString			m_strTitle;
 		DxTitleButton	m_hoverButton = DxTitleButton::None;
 		DxTitleButton	m_pressedButton = DxTitleButton::None;
@@ -109,6 +129,12 @@ namespace nsCodeEditTest
 
 		// 调整主窗口大小
 		virtual void Resize(int cx, int cy);
+
+		// 是否由应用层驱动实时渲染帧循环
+		virtual bool UsesFrameLoop() const;
+
+		// 渲染一帧
+		virtual bool RenderFrame();
 
 	private:
 		CDxMainWindow*		m_pWindow;

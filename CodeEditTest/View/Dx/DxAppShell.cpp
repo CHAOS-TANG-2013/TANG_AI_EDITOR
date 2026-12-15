@@ -2,7 +2,7 @@
 *************************************************************************
 模块:  CodeEditTest
 文件:  DxAppShell.cpp
-功能:  IAppShell 的 Direct3D 11 实现（无边框主窗口、自定义标题栏、承载编辑界面）
+功能:  IAppShell 的 Direct3D 11 实现（纯 Win32 主窗口、独立渲染帧循环、承载编辑界面）
 作者:  tangweichao, 2026.12.15
 ************************************************************************/
 
@@ -12,25 +12,13 @@
 
 #include <windowsx.h>
 #include <algorithm>
+
 namespace nsCodeEditTest
 {
 	namespace
 	{
-		const UINT_PTR kRenderTimerId = 1;
+		const wchar_t* kWindowClassName = L"CodeEditTestDxMainWindow";
 	}
-
-	BEGIN_MESSAGE_MAP(CDxMainWindow, CWnd)
-		ON_WM_CREATE()
-		ON_WM_DESTROY()
-		ON_WM_SIZE()
-		ON_WM_PAINT()
-		ON_WM_TIMER()
-		ON_WM_MOUSEMOVE()
-		ON_WM_LBUTTONDOWN()
-		ON_WM_LBUTTONUP()
-		ON_WM_MOUSELEAVE()
-		ON_MESSAGE(WM_SETTITLE, &CDxMainWindow::OnSetTitle)
-	END_MESSAGE_MAP()
 
 	CDxMainWindow::CDxMainWindow()
 	{
@@ -38,22 +26,55 @@ namespace nsCodeEditTest
 
 	CDxMainWindow::~CDxMainWindow()
 	{
+		m_renderer.Shutdown();
+		if (m_hostWrapper.GetSafeHwnd() == m_hwnd)
+		{
+			m_hostWrapper.Detach();
+		}
+	}
+
+	LRESULT CALLBACK CDxMainWindow::StaticWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+	{
+		if (message == WM_NCCREATE)
+		{
+			CREATESTRUCTW* pCreate = reinterpret_cast<CREATESTRUCTW*>(lParam);
+			CDxMainWindow* pThis = pCreate ? static_cast<CDxMainWindow*>(pCreate->lpCreateParams) : nullptr;
+			if (pThis)
+			{
+				pThis->m_hwnd = hwnd;
+				::SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(pThis));
+			}
+			return ::DefWindowProcW(hwnd, message, wParam, lParam);
+		}
+
+		CDxMainWindow* pThis = reinterpret_cast<CDxMainWindow*>(::GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+		if (pThis)
+		{
+			return pThis->HandleMessage(hwnd, message, wParam, lParam);
+		}
+		return ::DefWindowProcW(hwnd, message, wParam, lParam);
 	}
 
 	bool CDxMainWindow::CreateShellWindow(const AppShellOptions& options)
 	{
+		m_hInstance = options.hInstance ? options.hInstance : ::GetModuleHandleW(nullptr);
+
 		HICON hIcon = nullptr;
-		if (AfxGetApp())
+		if (m_hInstance)
 		{
-			hIcon = AfxGetApp()->LoadIcon(IDR_MAINFRAME);
+			hIcon = ::LoadIconW(m_hInstance, MAKEINTRESOURCEW(IDR_MAINFRAME));
 		}
 
-		LPCTSTR className = AfxRegisterWndClass(
-			CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,
-			::LoadCursor(nullptr, IDC_ARROW),
-			nullptr,
-			hIcon);
-		if (!className)
+		WNDCLASSEXW wc = {};
+		wc.cbSize = sizeof(wc);
+		wc.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
+		wc.lpfnWndProc = &CDxMainWindow::StaticWndProc;
+		wc.hInstance = m_hInstance;
+		wc.hIcon = hIcon;
+		wc.hIconSm = hIcon;
+		wc.hCursor = ::LoadCursorW(nullptr, IDC_ARROW);
+		wc.lpszClassName = kWindowClassName;
+		if (!::RegisterClassExW(&wc) && ::GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
 		{
 			return false;
 		}
@@ -64,7 +85,7 @@ namespace nsCodeEditTest
 		const int height = options.nHeight > 0 ? options.nHeight : 850;
 
 		RECT workArea = { 0 };
-		::SystemParametersInfo(SPI_GETWORKAREA, 0, &workArea, 0);
+		::SystemParametersInfoW(SPI_GETWORKAREA, 0, &workArea, 0);
 		int x = workArea.left + ((workArea.right - workArea.left) - width) / 2;
 		int y = workArea.top + ((workArea.bottom - workArea.top) - height) / 2;
 		if (x < workArea.left)
@@ -77,96 +98,89 @@ namespace nsCodeEditTest
 		}
 
 		const DWORD style = WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU | WS_CLIPCHILDREN;
-		return CreateEx(WS_EX_APPWINDOW, className, m_strTitle, style, x, y, width, height, nullptr, nullptr) != FALSE;
-	}
-
-	void CDxMainWindow::SetShellTitle(const wchar_t* pszTitle)
-	{
-		if (!pszTitle)
+		m_hwnd = ::CreateWindowExW(WS_EX_APPWINDOW, kWindowClassName, m_strTitle, style,
+			x, y, width, height, nullptr, nullptr, m_hInstance, this);
+		if (!m_hwnd)
 		{
-			return;
-		}
-		CString strTitle(pszTitle);
-		SendMessage(WM_SETTITLE, 0, reinterpret_cast<LPARAM>(&strTitle));
-	}
-
-	int CDxMainWindow::OnCreate(LPCREATESTRUCT lpCreateStruct)
-	{
-		if (CWnd::OnCreate(lpCreateStruct) == -1)
-		{
-			return -1;
+			return false;
 		}
 
+		if (!InitializeWindow())
+		{
+			HWND hwnd = m_hwnd;
+			::DestroyWindow(hwnd);
+			m_hwnd = nullptr;
+			return false;
+		}
+
+		return true;
+	}
+
+	bool CDxMainWindow::InitializeWindow()
+	{
 		RECT rc = { 0 };
-		::GetClientRect(GetSafeHwnd(), &rc);
-		int width = rc.right - rc.left;
-		int height = rc.bottom - rc.top;
+		::GetClientRect(m_hwnd, &rc);
+		const int width = rc.right - rc.left;
+		const int height = rc.bottom - rc.top;
 		if (width <= 0 || height <= 0)
 		{
-			width = lpCreateStruct->cx;
-			height = lpCreateStruct->cy;
+			return false;
 		}
 
-		if (!m_renderer.Initialize(GetSafeHwnd(), width, height))
+		if (!m_renderer.Initialize(m_hwnd, width, height))
 		{
-			return -1;
+			return false;
 		}
 		m_renderer.SetTitle(std::wstring(static_cast<LPCWSTR>(m_strTitle)));
 
-		if (!m_dlgChild.Create(IDD_DIALOG_CHILD, this))
+		// 仅用 CWnd 包装父窗口句柄，供现有 MFC 子对话框作为父窗口使用
+		if (!m_hostWrapper.Attach(m_hwnd))
 		{
-			return -1;
+			return false;
+		}
+		if (AfxGetApp())
+		{
+			AfxGetApp()->m_pMainWnd = &m_hostWrapper;
+		}
+
+		if (!m_dlgChild.Create(IDD_DIALOG_CHILD, &m_hostWrapper))
+		{
+			return false;
 		}
 		m_dlgChild.ShowWindow(SW_SHOW);
-
 		LayoutContent();
-		SetTimer(kRenderTimerId, 16, nullptr);
-		return 0;
+		return true;
 	}
 
 	void CDxMainWindow::OnDestroy()
 	{
-		KillTimer(kRenderTimerId);
-
 		if (::IsWindow(m_dlgChild.GetSafeHwnd()))
 		{
 			m_dlgChild.DestroyWindow();
 		}
 
+		if (AfxGetApp() && AfxGetApp()->m_pMainWnd == &m_hostWrapper)
+		{
+			AfxGetApp()->m_pMainWnd = nullptr;
+		}
+		if (m_hostWrapper.GetSafeHwnd() == m_hwnd)
+		{
+			m_hostWrapper.Detach();
+		}
+
 		m_renderer.Shutdown();
-		CWnd::OnDestroy();
 		::PostQuitMessage(0);
-	}
-
-	void CDxMainWindow::OnSize(UINT nType, int cx, int cy)
-	{
-		if (nType == SIZE_MINIMIZED)
-		{
-			return;
-		}
-
-		if (m_renderer.IsReady() && cx > 0 && cy > 0)
-		{
-			m_renderer.Resize(cx, cy);
-		}
-
-		LayoutContent();
-
-		if (m_renderer.IsReady())
-		{
-			Invalidate(FALSE);
-		}
 	}
 
 	void CDxMainWindow::LayoutContent()
 	{
-		if (!::IsWindow(m_dlgChild.GetSafeHwnd()))
+		if (!m_hwnd || !::IsWindow(m_dlgChild.GetSafeHwnd()))
 		{
 			return;
 		}
 
 		RECT rc = { 0 };
-		::GetClientRect(GetSafeHwnd(), &rc);
+		::GetClientRect(m_hwnd, &rc);
 		const int clientW = rc.right - rc.left;
 		const int clientH = rc.bottom - rc.top;
 
@@ -178,34 +192,16 @@ namespace nsCodeEditTest
 		m_renderer.SetTitleMaxWidth(titleMaxWidth);
 	}
 
-	void CDxMainWindow::OnPaint()
-	{
-		CPaintDC dc(this);
-		if (m_renderer.IsReady())
-		{
-			m_renderer.Render(m_hoverButton, m_pressedButton, IsZoomed() != FALSE);
-		}
-	}
-
-	void CDxMainWindow::OnTimer(UINT_PTR nIDEvent)
-	{
-		if (nIDEvent == kRenderTimerId && ::IsWindowVisible(GetSafeHwnd()) && !IsIconic())
-		{
-			Invalidate(FALSE);
-		}
-		CWnd::OnTimer(nIDEvent);
-	}
-
-	int CDxMainWindow::HitButton(const CPoint& pt) const
+	int CDxMainWindow::HitButton(int x, int y) const
 	{
 		RECT rc = { 0 };
-		::GetClientRect(GetSafeHwnd(), &rc);
-		if (pt.y < 0 || pt.y >= DxLayout::TitleBarHeight || pt.x < 0 || pt.x >= rc.right)
+		::GetClientRect(m_hwnd, &rc);
+		if (y < 0 || y >= DxLayout::TitleBarHeight || x < 0 || x >= rc.right)
 		{
 			return 0;
 		}
 
-		const int fromRight = rc.right - pt.x;
+		const int fromRight = rc.right - x;
 		const int bw = DxLayout::ButtonWidth;
 		if (fromRight <= bw)
 		{
@@ -242,15 +238,15 @@ namespace nsCodeEditTest
 		switch (button)
 		{
 		case DxTitleButton::Minimize:
-			ShowWindow(SW_MINIMIZE);
+			::ShowWindow(m_hwnd, SW_MINIMIZE);
 			break;
 
 		case DxTitleButton::Maximize:
-			ShowWindow(IsZoomed() ? SW_RESTORE : SW_MAXIMIZE);
+			::ShowWindow(m_hwnd, ::IsZoomed(m_hwnd) ? SW_RESTORE : SW_MAXIMIZE);
 			break;
 
 		case DxTitleButton::Close:
-			PostMessage(WM_CLOSE);
+			::PostMessageW(m_hwnd, WM_CLOSE, 0, 0);
 			break;
 
 		default:
@@ -258,66 +254,52 @@ namespace nsCodeEditTest
 		}
 	}
 
-	void CDxMainWindow::OnMouseMove(UINT nFlags, CPoint point)
+	void CDxMainWindow::OnMouseMove(int x, int y)
 	{
 		if (!m_bMouseTracking)
 		{
 			TRACKMOUSEEVENT tme = { sizeof(tme) };
 			tme.dwFlags = TME_LEAVE;
-			tme.hwndTrack = GetSafeHwnd();
+			tme.hwndTrack = m_hwnd;
 			if (::TrackMouseEvent(&tme))
 			{
 				m_bMouseTracking = true;
 			}
 		}
 
-		DxTitleButton hover = ToButton(HitButton(point));
+		DxTitleButton hover = ToButton(HitButton(x, y));
 		if (m_pressedButton != DxTitleButton::None)
 		{
 			hover = m_pressedButton;
 		}
-		if (hover != m_hoverButton)
-		{
-			m_hoverButton = hover;
-			Invalidate(FALSE);
-		}
-
-		CWnd::OnMouseMove(nFlags, point);
+		m_hoverButton = hover;
 	}
 
 	void CDxMainWindow::OnMouseLeave()
 	{
 		m_bMouseTracking = false;
-		if (m_hoverButton != DxTitleButton::None)
-		{
-			m_hoverButton = DxTitleButton::None;
-			Invalidate(FALSE);
-		}
-		CWnd::OnMouseLeave();
+		m_hoverButton = DxTitleButton::None;
 	}
 
-	void CDxMainWindow::OnLButtonDown(UINT nFlags, CPoint point)
+	void CDxMainWindow::OnLButtonDown(int x, int y)
 	{
-		const DxTitleButton button = ToButton(HitButton(point));
+		const DxTitleButton button = ToButton(HitButton(x, y));
 		if (button != DxTitleButton::None)
 		{
 			m_pressedButton = button;
 			m_hoverButton = button;
-			SetCapture();
-			Invalidate(FALSE);
-			return;
+			::SetCapture(m_hwnd);
 		}
-		CWnd::OnLButtonDown(nFlags, point);
 	}
 
-	void CDxMainWindow::OnLButtonUp(UINT nFlags, CPoint point)
+	void CDxMainWindow::OnLButtonUp(int x, int y)
 	{
 		if (m_pressedButton != DxTitleButton::None)
 		{
 			const DxTitleButton pressed = m_pressedButton;
-			const DxTitleButton up = ToButton(HitButton(point));
+			const DxTitleButton up = ToButton(HitButton(x, y));
 			m_pressedButton = DxTitleButton::None;
-			if (::GetCapture() == GetSafeHwnd())
+			if (::GetCapture() == m_hwnd)
 			{
 				::ReleaseCapture();
 			}
@@ -326,15 +308,11 @@ namespace nsCodeEditTest
 			{
 				OnButtonClicked(pressed);
 			}
-			Invalidate(FALSE);
-			return;
 		}
-		CWnd::OnLButtonUp(nFlags, point);
 	}
 
-	LRESULT CDxMainWindow::OnSetTitle(WPARAM wParam, LPARAM lParam)
+	LRESULT CDxMainWindow::OnSetTitle(LPARAM lParam)
 	{
-		UNREFERENCED_PARAMETER(wParam);
 		if (!lParam)
 		{
 			return FALSE;
@@ -347,24 +325,36 @@ namespace nsCodeEditTest
 		}
 
 		m_strTitle = *pTitle;
-		::SetWindowTextW(GetSafeHwnd(), m_strTitle);
+		if (m_hwnd)
+		{
+			::SetWindowTextW(m_hwnd, m_strTitle);
+		}
 		if (m_renderer.IsReady())
 		{
 			m_renderer.SetTitle(std::wstring(static_cast<LPCWSTR>(m_strTitle)));
-			Invalidate(FALSE);
 		}
 		return TRUE;
+	}
+
+	void CDxMainWindow::SetShellTitle(const wchar_t* pszTitle)
+	{
+		if (!pszTitle)
+		{
+			return;
+		}
+		CString strTitle(pszTitle);
+		OnSetTitle(reinterpret_cast<LPARAM>(&strTitle));
 	}
 
 	LRESULT CDxMainWindow::OnHitTest(LPARAM lParam)
 	{
 		POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
-		ScreenToClient(&pt);
+		::ScreenToClient(m_hwnd, &pt);
 
 		RECT rc = { 0 };
-		::GetClientRect(GetSafeHwnd(), &rc);
+		::GetClientRect(m_hwnd, &rc);
 
-		if (!IsZoomed())
+		if (!::IsZoomed(m_hwnd))
 		{
 			const int border = static_cast<int>(DxLayout::ResizeBorder);
 			const bool left = pt.x >= 0 && pt.x < border;
@@ -384,7 +374,7 @@ namespace nsCodeEditTest
 
 		if (pt.y >= 0 && pt.y < DxLayout::TitleBarHeight)
 		{
-			if (HitButton(CPoint(pt.x, pt.y)) != 0)
+			if (HitButton(pt.x, pt.y) != 0)
 			{
 				return HTCLIENT;
 			}
@@ -401,7 +391,7 @@ namespace nsCodeEditTest
 			return;
 		}
 
-		HMONITOR hMonitor = ::MonitorFromWindow(GetSafeHwnd(), MONITOR_DEFAULTTONEAREST);
+		HMONITOR hMonitor = ::MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST);
 		MONITORINFO mi = { sizeof(mi) };
 		if (hMonitor && ::GetMonitorInfo(hMonitor, &mi))
 		{
@@ -414,7 +404,7 @@ namespace nsCodeEditTest
 		pmmi->ptMinTrackSize.y = 600;
 	}
 
-	LRESULT CDxMainWindow::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+	LRESULT CDxMainWindow::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 	{
 		switch (message)
 		{
@@ -422,10 +412,10 @@ namespace nsCodeEditTest
 			if (wParam)
 			{
 				NCCALCSIZE_PARAMS* pParams = reinterpret_cast<NCCALCSIZE_PARAMS*>(lParam);
-				if (IsZoomed())
+				if (::IsZoomed(hwnd))
 				{
 					MONITORINFO mi = { sizeof(mi) };
-					HMONITOR hMonitor = ::MonitorFromWindow(GetSafeHwnd(), MONITOR_DEFAULTTONEAREST);
+					HMONITOR hMonitor = ::MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
 					if (hMonitor && ::GetMonitorInfo(hMonitor, &mi))
 					{
 						pParams->rgrc[0] = mi.rcWork;
@@ -444,10 +434,74 @@ namespace nsCodeEditTest
 		case WM_ERASEBKGND:
 			return 1;
 
+		case WM_PAINT:
+		{
+			// 渲染由帧循环负责，这里只验证绘制区域避免 WM_PAINT 堆积
+			PAINTSTRUCT ps = {};
+			::BeginPaint(hwnd, &ps);
+			::EndPaint(hwnd, &ps);
+			return 0;
+		}
+
+		case WM_SIZE:
+		{
+			const UINT sizeType = static_cast<UINT>(wParam);
+			const int cx = LOWORD(lParam);
+			const int cy = HIWORD(lParam);
+			if (sizeType != SIZE_MINIMIZED && cx > 0 && cy > 0 && m_renderer.IsReady())
+			{
+				m_renderer.Resize(cx, cy);
+			}
+			LayoutContent();
+			return 0;
+		}
+
+		case WM_MOUSEMOVE:
+			OnMouseMove(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+			return 0;
+
+		case WM_LBUTTONDOWN:
+			OnLButtonDown(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+			return 0;
+
+		case WM_LBUTTONUP:
+			OnLButtonUp(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+			return 0;
+
+		case WM_MOUSELEAVE:
+			OnMouseLeave();
+			return 0;
+
+		case WM_SETTITLE:
+			return OnSetTitle(lParam);
+
+		case WM_DESTROY:
+			OnDestroy();
+			return 0;
+
+		case WM_NCDESTROY:
+			::SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+			return ::DefWindowProcW(hwnd, message, wParam, lParam);
+
 		default:
 			break;
 		}
-		return CWnd::WindowProc(message, wParam, lParam);
+
+		return ::DefWindowProcW(hwnd, message, wParam, lParam);
+	}
+
+	bool CDxMainWindow::RenderFrame()
+	{
+		if (!m_hwnd || !m_renderer.IsReady())
+		{
+			return false;
+		}
+		if (!::IsWindowVisible(m_hwnd) || ::IsIconic(m_hwnd))
+		{
+			return false;
+		}
+		m_renderer.Render(m_hoverButton, m_pressedButton, ::IsZoomed(m_hwnd) != FALSE);
+		return true;
 	}
 
 	CDxAppShell::CDxAppShell()
@@ -479,11 +533,6 @@ namespace nsCodeEditTest
 			m_pWindow = nullptr;
 			return false;
 		}
-
-		if (AfxGetApp())
-		{
-			AfxGetApp()->m_pMainWnd = m_pWindow;
-		}
 		return true;
 	}
 
@@ -494,24 +543,17 @@ namespace nsCodeEditTest
 			return;
 		}
 
-		CDxMainWindow* pWindow = m_pWindow;
+		if (::IsWindow(m_pWindow->GetHwnd()))
+		{
+			::DestroyWindow(m_pWindow->GetHwnd());
+		}
+		delete m_pWindow;
 		m_pWindow = nullptr;
-
-		if (AfxGetApp() && AfxGetApp()->m_pMainWnd == pWindow)
-		{
-			AfxGetApp()->m_pMainWnd = nullptr;
-		}
-
-		// CWnd::PostNcDestroy 会自动 delete this，这里不要再 delete
-		if (::IsWindow(pWindow->GetSafeHwnd()))
-		{
-			pWindow->DestroyWindow();
-		}
 	}
 
 	HWND CDxAppShell::GetHwnd() const
 	{
-		return m_pWindow ? m_pWindow->GetSafeHwnd() : nullptr;
+		return m_pWindow ? m_pWindow->GetHwnd() : nullptr;
 	}
 
 	void CDxAppShell::Show(int nCmdShow)
@@ -520,8 +562,12 @@ namespace nsCodeEditTest
 		{
 			return;
 		}
-		m_pWindow->ShowWindow(nCmdShow);
-		m_pWindow->UpdateWindow();
+		const HWND hwnd = m_pWindow->GetHwnd();
+		if (hwnd)
+		{
+			::ShowWindow(hwnd, nCmdShow);
+			::UpdateWindow(hwnd);
+		}
 	}
 
 	void CDxAppShell::SetTitle(const wchar_t* pszTitle)
@@ -538,6 +584,20 @@ namespace nsCodeEditTest
 		{
 			return;
 		}
-		m_pWindow->SetWindowPos(nullptr, 0, 0, cx, cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+		const HWND hwnd = m_pWindow->GetHwnd();
+		if (hwnd)
+		{
+			::SetWindowPos(hwnd, nullptr, 0, 0, cx, cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+		}
+	}
+
+	bool CDxAppShell::UsesFrameLoop() const
+	{
+		return true;
+	}
+
+	bool CDxAppShell::RenderFrame()
+	{
+		return m_pWindow ? m_pWindow->RenderFrame() : false;
 	}
 }

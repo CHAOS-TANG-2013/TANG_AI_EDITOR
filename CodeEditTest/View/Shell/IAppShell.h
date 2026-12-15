@@ -50,6 +50,12 @@ namespace nsCodeEditTest
 
 		// 调整窗口客户区大小
 		virtual void Resize(int cx, int cy) = 0;
+
+		// 是否由应用层驱动实时渲染帧循环
+		virtual bool UsesFrameLoop() const { return false; }
+
+		// 渲染一帧，返回是否实际渲染
+		virtual bool RenderFrame() { return false; }
 	};
 
 	// 可用的外壳实现
