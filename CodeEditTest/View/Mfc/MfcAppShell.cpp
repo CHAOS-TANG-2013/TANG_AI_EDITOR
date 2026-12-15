@@ -93,20 +93,4 @@ namespace nsCodeEditTest
 
 		m_pFrame->SetWindowPos(nullptr, 0, 0, cx, cy, SWP_NOMOVE | SWP_NOZORDER);
 	}
-
-	IAppShell* CreateAppShell(AppShellKind kind)
-	{
-		switch (kind)
-		{
-		case AppShellKind::Mfc:
-			return new CMfcAppShell();
-
-		case AppShellKind::DirectX:
-			// DirectX 外壳尚未实现
-			return nullptr;
-
-		default:
-			return nullptr;
-		}
-	}
 }

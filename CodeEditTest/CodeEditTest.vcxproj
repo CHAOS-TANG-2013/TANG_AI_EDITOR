@@ -258,6 +258,11 @@
   <ItemGroup>
     <ClInclude Include="View\Shell\IAppShell.h" />
     <ClInclude Include="View\Mfc\MfcAppShell.h" />
+    <ClInclude Include="View\Dx\DxRenderer.h" />
+    <ClInclude Include="View\Dx\DxAppShell.h" />
     <ClCompile Include="View\Mfc\MfcAppShell.cpp" />
+    <ClCompile Include="View\Dx\DxRenderer.cpp" />
+    <ClCompile Include="View\Dx\DxAppShell.cpp" />
+    <ClCompile Include="View\Shell\AppShellFactory.cpp" />
   </ItemGroup>
 </Project>

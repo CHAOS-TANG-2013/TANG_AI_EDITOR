@@ -148,7 +148,22 @@
     <ClInclude Include="View\Mfc\MfcAppShell.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="View\Dx\DxRenderer.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="View\Dx\DxAppShell.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClCompile Include="View\Mfc\MfcAppShell.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Dx\DxRenderer.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Dx\DxAppShell.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Shell\AppShellFactory.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

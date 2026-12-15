@@ -38,7 +38,7 @@ BOOL CCodeEditTestApp::InitInstance()
 	options.pszTitle = APP_TITLE;
 
 	// 通过工厂创建外壳，后续可切换为 DirectX 实现
-	m_pAppShell = CreateAppShell(AppShellKind::Mfc);
+	m_pAppShell = CreateAppShell(AppShellKind::DirectX);
 	if (!m_pAppShell || !m_pAppShell->Create(options))
 	{
 		return FALSE;
