@@ -5,7 +5,23 @@
 功能:  D3D11 主窗口渲染器实现（2D 标题栏、标题贴图、3D 立方体 Logo）
 作者:  tangweichao, 2026.12.15
 ************************************************************************/
-
+/*
+TANG01：Initialize 整体初始化入口
+TANG02：设备与交换链创建（包含 WARP 回退）
+TANG03：渲染目标 RTV 和深度模板 DSV 创建
+TANG04：着色器与管线状态资源初始化
+TANG05：2D、文字和 3D 几何缓冲创建
+TANG06：标题纹理及 SRV 创建
+-
+TANG07：Resize 重建交换链和渲染目标
+TANG08：标题纹理通过 GDI 更新并上传
+TANG09：2D UI 几何构建
+TANG10：2D 渲染阶段
+TANG11：3D Logo 渲染阶段
+TANG12：每帧渲染入口与 Present
+-
+TANG13：Shutdown 释放 D3D11 资源
+*/
 #include "pch.h"
 #include "DxRenderer.h"
 
@@ -183,6 +199,7 @@ float4 main(PSIn input) : SV_TARGET
 		Shutdown();
 	}
 
+	// TANG02: 设备与交换链初始化：优先硬件 D3D11 设备，硬件不可用时回退到 WARP 软件设备。
 	bool CDxRenderer::CreateDevice(HWND hwnd, int width, int height)
 	{
 		D3D_FEATURE_LEVEL levels[] = {
@@ -220,6 +237,7 @@ float4 main(PSIn input) : SV_TARGET
 		return SUCCEEDED(hr);
 	}
 
+	// TANG03: 渲染目标初始化：从交换链后缓冲创建 RTV，并创建深度模板纹理及 DSV 供 3D 深度测试使用。
 	bool CDxRenderer::CreateRenderTargets()
 	{
 		Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer;
@@ -255,6 +273,7 @@ float4 main(PSIn input) : SV_TARGET
 		return SUCCEEDED(hr);
 	}
 
+	// TANG04: 管线资源初始化：编译 HLSL、创建着色器对象/输入布局/光栅化/深度/混合/采样器状态和常量缓冲。
 	bool CDxRenderer::CreateResources()
 	{
 		Microsoft::WRL::ComPtr<ID3DBlob> vs2D;
@@ -376,6 +395,7 @@ float4 main(PSIn input) : SV_TARGET
 		return true;
 	}
 
+	// TANG05: 几何缓冲初始化：创建 2D/文字动态顶点缓冲，以及 3D 立方体的静态顶点缓冲和索引缓冲。
 	bool CDxRenderer::CreateGeometryBuffers()
 	{
 		D3D11_BUFFER_DESC vbDesc = {};
@@ -461,6 +481,7 @@ float4 main(PSIn input) : SV_TARGET
 		return true;
 	}
 
+	// TANG06: 标题纹理初始化：创建固定尺寸的标题贴图纹理及其着色器资源视图。
 	bool CDxRenderer::CreateTitleTexture()
 	{
 		D3D11_TEXTURE2D_DESC desc = {};
@@ -485,6 +506,7 @@ float4 main(PSIn input) : SV_TARGET
 		return true;
 	}
 
+	// TANG01: D3D11 初始化入口：依次创建设备与交换链、渲染目标、着色器与管线状态、几何缓冲、标题纹理，任一步失败则整体释放并返回。
 	bool CDxRenderer::Initialize(HWND hwnd, int width, int height)
 	{
 		if (!hwnd || width <= 0 || height <= 0)
@@ -506,6 +528,7 @@ float4 main(PSIn input) : SV_TARGET
 		return true;
 	}
 
+	// TANG13: 资源释放：清空并 Flush 设备上下文，然后 Reset 所有 D3D11 ComPtr 资源。
 	void CDxRenderer::Shutdown()
 	{
 		if (m_context)
@@ -548,6 +571,7 @@ float4 main(PSIn input) : SV_TARGET
 		m_height = 0;
 	}
 
+	// TANG07: 窗口尺寸变化处理：解除旧绑定并释放渲染目标，ResizeBuffers 重建后缓冲，再重新创建 RTV/DSV 和视口。
 	void CDxRenderer::Resize(int width, int height)
 	{
 		if (!IsReady() || width <= 0 || height <= 0)
@@ -598,6 +622,7 @@ float4 main(PSIn input) : SV_TARGET
 		m_titleMaxWidth = maxWidth > 0 ? maxWidth : 0;
 	}
 
+	// TANG08: 标题纹理更新：用 GDI 在内存 DIB 上绘制文字，再把像素数据上传到 D3D11 纹理。
 	void CDxRenderer::UpdateTitleTexture()
 	{
 		if (!m_context || !m_titleTexture)
@@ -728,6 +753,7 @@ float4 main(PSIn input) : SV_TARGET
 		m_vertices2D.push_back({ dx2, dy2, color.x, color.y, color.z, color.w });
 	}
 
+	// TANG09: 2D UI 几何构建：把标题栏边框、渐变背景和窗口按钮图标生成为 CPU 侧 2D 顶点数据。
 	void CDxRenderer::BuildUiGeometry(DxTitleButton hoverButton, DxTitleButton pressedButton, bool maximized)
 	{
 		m_vertices2D.clear();
@@ -862,6 +888,7 @@ float4 main(PSIn input) : SV_TARGET
 		m_context->Draw(count, 0);
 	}
 
+	// TANG10: 2D 渲染阶段：上传视口常量、提交 UI 顶点，并在标题变化时更新和绘制标题文字贴图。
 	void CDxRenderer::Render2D(DxTitleButton hoverButton, DxTitleButton pressedButton, bool maximized)
 	{
 		BuildUiGeometry(hoverButton, pressedButton, maximized);
@@ -925,6 +952,7 @@ float4 main(PSIn input) : SV_TARGET
 		}
 	}
 
+	// TANG11: 3D 渲染阶段：设置 Logo 视口、计算旋转 MVP 矩阵并绘制带深度测试的立方体。
 	void CDxRenderer::RenderLogo()
 	{
 		if (!m_vbCube || !m_ibCube || !m_cbCube || !m_dsv)
@@ -968,6 +996,7 @@ float4 main(PSIn input) : SV_TARGET
 		m_context->DrawIndexed(36, 0, 0);
 	}
 
+	// TANG12: 每帧渲染入口：清空颜色与深度、绑定渲染目标/视口/光栅化状态，依次绘制 2D UI 与 3D Logo，最后 Present。
 	void CDxRenderer::Render(DxTitleButton hoverButton, DxTitleButton pressedButton, bool maximized)
 	{
 		if (!IsReady() || m_width <= 0 || m_height <= 0 || !m_rtv || !m_dsv)
