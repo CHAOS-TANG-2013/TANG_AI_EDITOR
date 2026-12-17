@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="头文件">
+      <UniqueIdentifier>{A7C1B2D3-4E5F-4689-9A0B-1C2D3E4F5A6B}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="源文件">
+      <UniqueIdentifier>{B8D2C3E4-5F6A-4790-AB1C-2D3E4F5A6B7C}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="TangAIContracts.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Contracts\TangAITypes.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="Contracts\TangAIModels.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="Contracts\TangAIEvents.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="Contracts\API\IAICoreClient.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="Contracts\API\IAIConfigurationClient.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="Contracts\API\IAIIdeClient.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="Contracts\TangAIContracts.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

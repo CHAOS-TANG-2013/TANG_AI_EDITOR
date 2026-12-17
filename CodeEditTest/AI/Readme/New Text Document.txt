@@ -1,0 +1,288 @@
+现在我就是搞不清楚主要的业务流程有哪些核心概念，我只知道大致的框架的业务逻辑，比如说对话，然后ai回答，这看起来很简单的流程为什么会延伸出这么多概念
+你觉得困惑很正常：“对话 → AI 回答”在抽象层面确实只有两三个概念，但一旦变成真实产品，复杂度就来自“对话框外面”。
+
+可以先把核心收窄成 5 个概念：
+
+Session   会话：一段持续的对话上下文
+Message   消息：会话里的一条用户/助手消息
+Request   请求：这一次提问携带的所有输入
+Response  响应：这一次回答的结果
+Event     事件：回答过程中不断推出来的中间状态
+真正复杂的地方不是“请求和回答”，而是回答过程中以及回答前后关联的东西。
+
+1. 一个最简单的对话模型
+如果只做一个 Demo，可能只需要：
+
+ChatRequest
+  ├─ 用户输入的问题
+  └─ 模型名称
+
+ChatResponse
+  ├─ 回答文本
+  └─ 是否成功
+甚至不需要 Session、Message、Agent 这些概念。
+
+但 PowerAI 做的是：
+
+多轮历史会话
+多模型/多 Agent 切换
+流式输出
+工具调用和 MCP
+用户权限审批
+IDE 上下文读取
+PB 错误调试修复
+附件/选区/代码发送
+撤销上一轮修改
+日志追踪和设置页面
+每多一种真实需求，就会长出一个或几个概念。
+
+2. 以“用户问一个问题”为主线看概念是怎么出现的
+第一步：用户输入
+用户输入问题后，系统要知道这次请求是什么：
+
+ChatRequest
+如果用户还要选模型/模式，就带上了：
+
+ChatMode         Ask / Agent / Plan / Debug
+ModelInfo        模型信息
+AgentModelId     使用哪个 Agent 模型
+如果用户带了文件、截图、选中的代码，就有：
+
+Attachment
+AgentAttachment
+如果是从 IDE 右键菜单触发的，就有：
+
+RequestFromType
+RequestRightMenuType
+第二步：界面要显示成“会话”
+用户不是只发一次就完了，还要看到历史会话、切换会话，因此需要：
+
+Session           会话
+RequestMessage    会话中的消息
+MessageRole       User / Assistant / System
+这时就会问：
+
+这轮对话存哪个文件？
+显示在会话列表的哪个位置？
+上次用的是哪个 Agent、哪个模型？
+能不能恢复上次 ACP 会话？
+于是 Session 里又出现：
+
+AcpSessionId
+AcpAgentName
+Workspace
+LastPid
+LastLogFile
+第三步：AI 不是一次性返回，而是流式回答
+普通调用可能是：
+
+Request → Response
+但真实模型/Agent 是流式的：
+
+发送问题
+  → 正在连接 Agent
+  → 开始回答
+  → 输出一段正文
+  → 输出一段思考过程
+  → 调用工具
+  → 请求用户授权
+  → 继续回答
+  → 完成
+于是需要：
+
+ChatProgress             进行中的进度
+ChatProgressKind         Content / Connected
+CoreEvent / 事件模型      各种中间事件
+MessageChunk             正文增量
+ThoughtChunk             思考增量
+ToolStep                 工具调用完成
+ToolStepStarted          工具调用开始
+Usage                    每轮 Token/费用统计
+这些概念的本质是：把一次长回答拆成 UI 能实时展示的多个阶段。
+
+第四步：Agent 不是简单 HTTP，而是一个外部进程
+PowerAI 里的 Agent 可能是 ClaudeCode、KiloCode 之类的进程，通过 ACP/stdio/JSON-RPC 通信，所以需要：
+
+AgentChatInfo           Agent 是否已连接、可用模型、当前模型
+AgentConnectResult      连接结果
+AgentChatOptions        Agent 选项：模型、提示词、权限、模式
+AgentModelInfo          模型列表
+AgentAvailability       Agent 是否已安装/已认证/可用
+AgentFailureKind        认证失败、限流、超时、断连等错误分类
+这些不是“聊天 UI”的复杂度，而是外部 Agent 进程生命周期的复杂度。
+
+第五步：Agent 会使用工具，工具会影响 IDE 或文件
+Agent 不只是回文字，还可能：
+
+搜索代码
+读文件
+改代码
+执行命令
+调用 MCP 工具
+请求用户批准写文件/执行命令
+请求用户补充输入
+于是有：
+
+ToolCallRecord
+AgentToolStep
+AgentToolStepStarted
+AgentPermissionRequest
+AgentElicitationRequest
+AgentFileDiff
+以及权限策略：
+
+AgentPermissionPolicy
+AcpApprovalTier
+PermissionsSettings
+PermissionDisplayOptions
+这些概念是因为 Agent 有副作用操作，需要可控、可审计、可确认。
+
+第六步：AI 需要知道“你现在在看什么代码”
+用户在 PB IDE 里说“解释一下这个函数”，AI 必须拿到当前 IDE 上下文：
+
+当前窗口/当前编辑器
+当前对象、事件/函数
+选区内容
+当前脚本
+签名
+编译错误
+输出窗口内容
+所以又出现：
+
+IdeContextInfo
+DebugContext
+PbObjectItem
+DataWindowItem
+FunctionEventItem
+IIdeClient / IPBOperation
+以及调试错误修复流程中的：
+
+DebugContext.ObjectName
+DebugContext.EntryName
+DebugContext.StartLine / EndLine
+DebugApply
+这些概念来自“AI 和 IDE 的联动”，不是来自聊天本身。
+
+第七步：需要保存历史、恢复会话、撤销修改
+为了用户关掉再打开还能继续：
+
+Session
+RequestMessage
+SessionPersistence
+SessionInfo
+为了撤销 AI 改过的文件：
+
+SnapshotBatchId
+UndoLastTurn
+UndoTurn
+AgentFileDiff
+第八步：需要日志、配置、设置页
+这些是“产品化基础设施”：
+
+IAppLogger / AppLoggerFactory / LogFileWriter
+LogContext
+ISettingsStore / JsonSettingsStore
+ISecretProtector
+ChatSettings
+CodeCompletionSettings
+NetworkDataSettings
+AgentConfigInfo
+McpServerConfig
+SkillConfig
+PromptTemplate
+它们不是对话流程的一部分，但是让系统可维护、可配置、可排查问题所必需的。
+
+3. 把复杂度分成几层，就不会觉得乱了
+可以这样给所有概念归类：
+
+核心对话层（必须理解）
+Session
+RequestMessage
+ChatRequest
+ChatResponse
+ChatMode
+ModelInfo
+Attachment
+流式与执行层（“AI 回答”背后的过程）
+ChatProgress
+CoreEvent
+MessageChunk
+ThoughtChunk
+ToolStep
+ToolStepStarted
+Usage
+AgentChatInfo
+AgentConnectResult
+Agent/工具/权限层（Agent 能做事）
+AgentChatOptions
+AgentPermissionRequest
+AgentElicitationRequest
+AgentToolStep
+AgentFileDiff
+AgentFailureKind
+ToolCallRecord
+IDE 联动层（AI 能读/写 PB）
+IIdeClient
+IdeContextInfo
+DebugContext
+PbObjectItem
+DataWindowItem
+FunctionEventItem
+IPBOperation
+产品基础层（设置、存储、日志、附件）
+ISettingsStore
+IAppLogger
+Attachment / AttachUtil
+GlobalConstants
+SuggestionItem / ISuggestionService
+这样一看，真正“对话链路”的核心概念只有十来个，其余都是围绕它的扩展能力。
+
+4. 为什么会“看框架简单，看代码复杂”
+因为框架图通常只画：
+
+UI → Business → Agent → Model
+但真实实现还要画上：
+
+会话持久化
+流式事件状态机
+外部 Agent 进程管理
+工具调用与权限审批
+IDE 上下文桥接
+日志追踪
+设置与凭据
+错误分类
+重试/取消/恢复
+架构图省略掉的这些“横向能力”，恰恰构成了大部分类。
+
+另一个原因是：很多类只是数据载体，不代表复杂逻辑。比如：
+
+ChatRequest
+RequestMessage
+ChatResponse
+Usage
+Attachment
+ModelInfo
+AgentModelInfo
+AgentToolStep
+这些类可能只是若干字段的组合，数量看起来多，但理解成本不高。真正需要重点理解的是有状态、有流程的少数几个：
+
+IChatService / ICoreClient
+AgentService / AgentSession
+ChatService
+IAppLogger / LogFileWriter
+JsonSettingsStore
+5. 看代码和重写时建议抓这条主线
+不要一开始就读完所有类，按下面主线追一遍：
+
+用户输入
+  → ChatRequest 构造
+  → Business / ChatService 接收
+  → 连接/复用 Agent 会话
+  → 发送 Prompt
+  → 接收流式事件
+  → 更新 UI 消息/工具步骤/权限弹窗
+  → 完成后保存 Session 和 RequestMessage
+  → 记录日志和 Usage
+你只要搞清楚这条链上每一步用到的数据结构和状态变化，剩下的 Attachment、SuggestionItem、PromptTemplate、SkillConfig 等都属于旁支功能，用到时再补即可。
+
+迁移到 Tang.AI 时也一样：先做 Session + Message + ChatRequest + ChatResponse + Event 这条最小主线，其他概念按功能切片逐步加入，不要一开始就把 40 个类型全部实现。

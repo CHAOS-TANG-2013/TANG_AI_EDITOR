@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="头文件">
+      <UniqueIdentifier>{A1B2C3D4-5E6F-4789-9A0B-1C2D3E4F5A6B}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="源文件">
+      <UniqueIdentifier>{B2C3D4E5-6F7A-489B-AB1C-2D3E4F5A6B7C}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Common">
+      <UniqueIdentifier>{C3D4E5F6-7A8B-49AC-BC2D-3E4F5A6B7C8D}</UniqueIdentifier>
+      <Extensions>h;hpp;cpp</Extensions>
+    </Filter>
+    <Filter Include="General">
+      <UniqueIdentifier>{D4E5F6A7-8B9C-4ABD-CD3E-4F5A6B7C8D9E}</UniqueIdentifier>
+      <Extensions>h;hpp;cpp</Extensions>
+    </Filter>
+    <Filter Include="Agent">
+      <UniqueIdentifier>{E5F6A7B8-9CAD-4BCE-DE4F-5A6B7C8D9E0F}</UniqueIdentifier>
+      <Extensions>h;hpp;cpp</Extensions>
+    </Filter>
+    <Filter Include="Tool\Mcp">
+      <UniqueIdentifier>{F6A7B8C9-ADBE-4CDF-EF5A-6B7C8D9E0F1A}</UniqueIdentifier>
+      <Extensions>h;hpp;cpp</Extensions>
+    </Filter>
+    <Filter Include="Tool\Skill">
+      <UniqueIdentifier>{A7B8C9DA-BECF-4DE0-FA6B-7C8D9E0F1A2B}</UniqueIdentifier>
+      <Extensions>h;hpp;cpp</Extensions>
+    </Filter>
+    <Filter Include="Prompt">
+      <UniqueIdentifier>{B8C9DAEB-CFD0-4EF1-AB7C-8D9E0F1A2B3C}</UniqueIdentifier>
+      <Extensions>h;hpp;cpp</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="TangAIConfiguration.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="Common\TangConfigurationFile.cpp"><Filter>Common</Filter></ClCompile>
+    <ClCompile Include="General\TangGeneralSettings.cpp"><Filter>General</Filter></ClCompile>
+    <ClCompile Include="Agent\TangAgentSettings.cpp"><Filter>Agent</Filter></ClCompile>
+    <ClCompile Include="Tool\Mcp\TangMcpConfig.cpp"><Filter>Tool\Mcp</Filter></ClCompile>
+    <ClCompile Include="Tool\Skill\TangSkillManager.cpp"><Filter>Tool\Skill</Filter></ClCompile>
+    <ClCompile Include="Prompt\TangPromptTemplates.cpp"><Filter>Prompt</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="TangAIConfiguration.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="Common\TangConfigurationFile.h"><Filter>Common</Filter></ClInclude>
+    <ClInclude Include="General\TangGeneralSettings.h"><Filter>General</Filter></ClInclude>
+    <ClInclude Include="Agent\TangAgentSettings.h"><Filter>Agent</Filter></ClInclude>
+    <ClInclude Include="Tool\Mcp\TangMcpConfig.h"><Filter>Tool\Mcp</Filter></ClInclude>
+    <ClInclude Include="Tool\Skill\TangSkillManager.h"><Filter>Tool\Skill</Filter></ClInclude>
+    <ClInclude Include="Prompt\TangPromptTemplates.h"><Filter>Prompt</Filter></ClInclude>
+  </ItemGroup>
+</Project>
