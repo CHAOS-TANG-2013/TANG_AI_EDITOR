@@ -6,21 +6,219 @@
 作者:  tangweichao, 2026.12.15
 ************************************************************************/
 /*
-TANG01：Initialize 整体初始化入口
-TANG02：设备与交换链创建（包含 WARP 回退）
-TANG03：渲染目标 RTV 和深度模板 DSV 创建
-TANG04：着色器与管线状态资源初始化
-TANG05：2D、文字和 3D 几何缓冲创建
-TANG06：标题纹理及 SRV 创建
+TANG01: 整体初始化入口
+TANG02: 设备与交换链初始化
+	ID3D11Device
+	ID3D11DeviceContext
+	IDXGISwapChain
+	-
+	D3D_FEATURE_LEVEL
+	DXGI_SWAP_CHAIN_DESC
+	DXGI_FORMAT
+	DXGI_USAGE
+	DXGI_SWAP_EFFECT
+	D3D_DRIVER_TYPE
+	D3D11_SDK_VERSION
+	-
+	D3D11CreateDeviceAndSwapChain
+
+TANG03: 渲染目标与深度模板
+	ID3D11Texture2D
+	ID3D11RenderTargetView
+	ID3D11Texture2D
+	ID3D11DepthStencilView
+	-
+	D3D11_TEXTURE2D_DESC
+	DXGI_FORMAT
+	D3D11_USAGE
+	D3D11_BIND_FLAG
+	IID_PPV_ARGS
+	-
+	IDXGISwapChain::GetBuffer()
+	ID3D11Device::CreateRenderTargetView()
+	ID3D11Device::CreateTexture2D()
+	ID3D11Device::CreateDepthStencilView()
+
+TANG04: 着色器与管线状态资源
+	ID3DBlob
+	ID3D11VertexShader
+	ID3D11PixelShader
+	ID3D11InputLayout
+	ID3D11RasterizerState
+	ID3D11DepthStencilState
+	ID3D11BlendState
+	ID3D11SamplerState
+	ID3D11Buffer
+	-
+	D3D11_INPUT_ELEMENT_DESC
+	DXGI_FORMAT_R32G32_FLOAT
+	DXGI_FORMAT_R32G32B32_FLOAT
+	DXGI_FORMAT_R32G32B32A32_FLOAT
+	D3D11_INPUT_CLASSIFICATION
+	D3D11_RASTERIZER_DESC
+	D3D11_FILL_MODE
+	D3D11_CULL_MODE
+	D3D11_DEPTH_STENCIL_DESC
+	D3D11_DEPTH_WRITE_MASK
+	D3D11_COMPARISON_FUNC
+	D3D11_BLEND_DESC
+	D3D11_BLEND
+	D3D11_BLEND_OP
+	D3D11_COLOR_WRITE_ENABLE
+	D3D11_SAMPLER_DESC
+	D3D11_FILTER
+	D3D11_TEXTURE_ADDRESS_MODE
+	D3D11_BUFFER_DESC
+	D3D11_USAGE
+	D3D11_BIND_FLAG
+	D3DCOMPILE_ENABLE_STRICTNESS
+	XMFLOAT4X4
+	-
+	D3DCompile()
+	ID3DBlob::GetBufferPointer()、GetBufferSize()
+	ID3D11Device::CreateVertexShader()
+	ID3D11Device::CreatePixelShader()
+	ID3D11Device::CreateInputLayout()
+	ID3D11Device::CreateRasterizerState()
+	ID3D11Device::CreateDepthStencilState()
+	ID3D11Device::CreateBlendState()
+	ID3D11Device::CreateSamplerState()
+	ID3D11Device::CreateBuffer()
+
+TANG05: 2D/文字/3D 几何缓冲
+	ID3D11Buffer
+	-
+	D3D11_BUFFER_DESC			顶点缓冲/索引缓冲描述
+	D3D11_SUBRESOURCE_DATA		立方体顶点和索引的初始数据
+	D3D11_USAGE_DYNAMIC			2D/文字动态缓冲
+	D3D11_USAGE_DEFAULT			立方体静态缓冲
+	D3D11_BIND_VERTEX_BUFFER	顶点缓冲绑定类型
+	D3D11_BIND_INDEX_BUFFER		索引缓冲绑定类型
+	D3D11_CPU_ACCESS_WRITE		允许 CPU 写入动态缓冲
+	Vertex2D					自定义 2D 顶点结构：位置 + 颜色
+	VertexText					自定义文字顶点结构：位置 + UV + 颜色
+	Vertex3D					自定义 3D 顶点结构：位置 + 颜色
+	-
+	ID3D11Device::CreateBuffer()
+
+TANG06: 标题纹理创建
+	ID3D11Texture2D
+	ID3D11ShaderResourceView
+	-
+	D3D11_TEXTURE2D_DESC			标题纹理描述：宽高、MipLevels、ArraySize、格式、采样、Usage、BindFlags
+	DXGI_FORMAT_R8G8B8A8_UNORM		标题纹理像素格式
+	D3D11_USAGE_DEFAULT				默认 GPU 资源
+	D3D11_BIND_SHADER_RESOURCE		作为像素着色器采样资源
+	-
+	ID3D11Device::CreateTexture2D()
+	ID3D11Device::CreateShaderResourceView()
+	
+-	
+TANG07: Resize 重建交换链和渲染目标
+	ID3D11DeviceContext									解除绑定、重新设置视口
+	ID3D11RenderTargetView								释放旧 RTV
+	ID3D11DepthStencilView								释放旧 DSV
+	ID3D11Texture2D										释放旧深度纹理
+	IDXGISwapChain										调用 ResizeBuffers() 重建后缓冲
+	ID3D11RenderTargetView								绑定到输出合并阶段
+	-
+	D3D11_VIEWPORT										重建后设置新的全窗口视口
+	DXGI_FORMAT_UNKNOWN									调用 ResizeBuffers() 时保持原格式
+	-
+	ID3D11DeviceContext::OMSetRenderTargets()
+	IDXGISwapChain::ResizeBuffers()
+	ID3D11DeviceContext::RSSetViewports()
+
 -
-TANG07：Resize 重建交换链和渲染目标
-TANG08：标题纹理通过 GDI 更新并上传
-TANG09：2D UI 几何构建
-TANG10：2D 渲染阶段
-TANG11：3D Logo 渲染阶段
-TANG12：每帧渲染入口与 Present
+TANG08: 渲染阶段（含标题纹理更新、UI 几何构建、2D UI、标题文字、3D Logo、Present）
+	ID3D11DeviceContext									所有绘制命令和状态设置
+	ID3D11RenderTargetView								颜色渲染目标
+	ID3D11DepthStencilView								3D 深度模板目标
+	IDXGISwapChain										Present() 提交画面
+	ID3D11RasterizerState								设置光栅化状态
+	ID3D11DepthStencilState								3D 开关深度、2D 关闭深度
+	ID3D11BlendState									标题文字透明混合
+	ID3D11SamplerState									标题纹理采样
+	ID3D11ShaderResourceView							标题文字纹理资源
+	ID3D11Texture2D										标题文字纹理
+	ID3D11Buffer										2D UI / 文字顶点缓冲
+	ID3D11InputLayout									输入布局
+	ID3D11VertexShader									顶点着色器
+	ID3D11PixelShader									像素着色器
+	-
+	D3D11_VIEWPORT										全窗口视口和 Logo 44×44 小视口
+	D3D11_MAPPED_SUBRESOURCE							Map() 后得到 CPU 可写的映射内存
+	D3D11_MAP											使用 D3D11_MAP_WRITE_DISCARD 重写动态顶点缓冲
+	D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST				两个阶段都以三角形列表绘制
+	D3D11_CLEAR_FLAG / D3D11_CLEAR_DEPTH				清空深度缓冲
+	DXGI_FORMAT_R16_UINT								立方体索引缓冲格式为 16 位无符号整数
+	XMFLOAT4 / XMFLOAT4X4 / XMMATRIX					颜色、MVP 矩阵等 DirectXMath 数据
+	Vertex2D / VertexText / Vertex3D					自定义顶点结构体
+	-
+	ID3D11DeviceContext::UpdateSubresource()
+	ID3D11Texture2D（m_titleTexture）
+	ID3D11DeviceContext::Map()
+	ID3D11DeviceContext::Unmap()
+	ID3D11DeviceContext::IASetInputLayout()
+	ID3D11DeviceContext::IASetPrimitiveTopology()
+	ID3D11DeviceContext::IASetVertexBuffers()
+	ID3D11DeviceContext::VSSetShader()
+	ID3D11DeviceContext::PSSetShader()
+	ID3D11DeviceContext::Draw()
+	ID3D11DeviceContext::UpdateSubresource()（视口常量缓冲）
+	ID3D11DeviceContext::VSSetConstantBuffers()
+	ID3D11DeviceContext::OMSetDepthStencilState()（使用 m_depthDisabled）
+	ID3D11DeviceContext::OMSetBlendState()
+	ID3D11DeviceContext::Map() / Unmap()（文字顶点缓冲）
+	ID3D11DeviceContext::IASetInputLayout()
+	ID3D11DeviceContext::IASetPrimitiveTopology()
+	ID3D11DeviceContext::IASetVertexBuffers()
+	ID3D11DeviceContext::VSSetShader() / PSSetShader()
+	ID3D11DeviceContext::PSSetShaderResources()（绑定/解绑 m_titleSrv）
+	ID3D11DeviceContext::PSSetSamplers()（绑定 m_sampler）
+	ID3D11DeviceContext::Draw()
+	ID3D11DeviceContext::ClearDepthStencilView()
+	ID3D11DeviceContext::RSSetViewports()（Logo 视口）
+	ID3D11DeviceContext::OMSetDepthStencilState()（使用 m_depthEnabled）
+	ID3D11DeviceContext::OMSetBlendState()
+	ID3D11DeviceContext::UpdateSubresource()（上传 MVP 矩阵到 m_cbCube）
+	ID3D11DeviceContext::VSSetConstantBuffers()
+	ID3D11DeviceContext::IASetVertexBuffers()
+	ID3D11DeviceContext::IASetIndexBuffer()
+	ID3D11DeviceContext::IASetInputLayout()
+	ID3D11DeviceContext::IASetPrimitiveTopology()
+	ID3D11DeviceContext::VSSetShader() / PSSetShader()
+	ID3D11DeviceContext::DrawIndexed()
+	ID3D11DeviceContext::ClearRenderTargetView()
+	ID3D11DeviceContext::ClearDepthStencilView()
+	ID3D11DeviceContext::OMSetRenderTargets()
+	ID3D11DeviceContext::RSSetViewports()
+	ID3D11DeviceContext::RSSetState()
+	IDXGISwapChain::Present()
+
 -
-TANG13：Shutdown 释放 D3D11 资源
+TANG09: Shutdown 资源释放
+	ID3D11DeviceContext
+	ID3D11ShaderResourceView
+	ID3D11Texture2D
+	ID3D11SamplerState
+	ID3D11BlendState
+	ID3D11DepthStencilState
+	ID3D11RasterizerState
+	ID3D11Buffer
+	ID3D11Buffer
+	ID3D11InputLayout
+	ID3D11PixelShader / ID3D11VertexShader
+	ID3D11DepthStencilView
+	ID3D11Texture2D
+	ID3D11RenderTargetView
+	IDXGISwapChain
+	ID3D11DeviceContext
+	ID3D11Device
+	-
+	ID3D11DeviceContext::ClearState()
+	ID3D11DeviceContext::Flush()
+
 */
 #include "pch.h"
 #include "DxRenderer.h"
@@ -528,7 +726,7 @@ float4 main(PSIn input) : SV_TARGET
 		return true;
 	}
 
-	// TANG13: 资源释放：清空并 Flush 设备上下文，然后 Reset 所有 D3D11 ComPtr 资源。
+	// TANG09: 资源释放：清空并 Flush 设备上下文，然后 Reset 所有 D3D11 ComPtr 资源。
 	void CDxRenderer::Shutdown()
 	{
 		if (m_context)
@@ -622,7 +820,6 @@ float4 main(PSIn input) : SV_TARGET
 		m_titleMaxWidth = maxWidth > 0 ? maxWidth : 0;
 	}
 
-	// TANG08: 标题纹理更新：用 GDI 在内存 DIB 上绘制文字，再把像素数据上传到 D3D11 纹理。
 	void CDxRenderer::UpdateTitleTexture()
 	{
 		if (!m_context || !m_titleTexture)
@@ -753,7 +950,6 @@ float4 main(PSIn input) : SV_TARGET
 		m_vertices2D.push_back({ dx2, dy2, color.x, color.y, color.z, color.w });
 	}
 
-	// TANG09: 2D UI 几何构建：把标题栏边框、渐变背景和窗口按钮图标生成为 CPU 侧 2D 顶点数据。
 	void CDxRenderer::BuildUiGeometry(DxTitleButton hoverButton, DxTitleButton pressedButton, bool maximized)
 	{
 		m_vertices2D.clear();
@@ -888,7 +1084,6 @@ float4 main(PSIn input) : SV_TARGET
 		m_context->Draw(count, 0);
 	}
 
-	// TANG10: 2D 渲染阶段：上传视口常量、提交 UI 顶点，并在标题变化时更新和绘制标题文字贴图。
 	void CDxRenderer::Render2D(DxTitleButton hoverButton, DxTitleButton pressedButton, bool maximized)
 	{
 		BuildUiGeometry(hoverButton, pressedButton, maximized);
@@ -952,7 +1147,6 @@ float4 main(PSIn input) : SV_TARGET
 		}
 	}
 
-	// TANG11: 3D 渲染阶段：设置 Logo 视口、计算旋转 MVP 矩阵并绘制带深度测试的立方体。
 	void CDxRenderer::RenderLogo()
 	{
 		if (!m_vbCube || !m_ibCube || !m_cbCube || !m_dsv)
@@ -996,7 +1190,7 @@ float4 main(PSIn input) : SV_TARGET
 		m_context->DrawIndexed(36, 0, 0);
 	}
 
-	// TANG12: 每帧渲染入口：清空颜色与深度、绑定渲染目标/视口/光栅化状态，依次绘制 2D UI 与 3D Logo，最后 Present。
+	// TANG08: 渲染阶段：清空颜色与深度、绑定渲染目标/视口/光栅化状态，按需更新标题纹理、构建 2D UI 几何并依次绘制 2D UI、标题文字与 3D Logo，最后 Present。
 	void CDxRenderer::Render(DxTitleButton hoverButton, DxTitleButton pressedButton, bool maximized)
 	{
 		if (!IsReady() || m_width <= 0 || m_height <= 0 || !m_rtv || !m_dsv)
